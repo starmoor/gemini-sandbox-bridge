@@ -38,6 +38,7 @@ class BridgeEdgeCaseTests(unittest.TestCase):
             **os.environ,
             "AGENT_BRIDGE_UPDATE_CHECK": "0",
             "AGENT_BRIDGE_LANG": "en",
+            "PYTHONUTF8": "1",
             **(extra_env or {}),
         }
         self.daemon_proc = subprocess.Popen(
@@ -45,6 +46,8 @@ class BridgeEdgeCaseTests(unittest.TestCase):
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             env=env,
         )
         deadline = time.monotonic() + 3.0
@@ -57,7 +60,16 @@ class BridgeEdgeCaseTests(unittest.TestCase):
             return ""
         if self.daemon_proc.poll() is None:
             if IS_WINDOWS:
-                self.daemon_proc.terminate()
+                try:
+                    subprocess.run(
+                        ["taskkill", "/F", "/T", "/PID", str(self.daemon_proc.pid)],
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=5,
+                    )
+                except Exception:
+                    self.daemon_proc.terminate()
             else:
                 self.daemon_proc.send_signal(signal.SIGTERM)
         out, _ = self.daemon_proc.communicate(timeout=5)
@@ -67,11 +79,13 @@ class BridgeEdgeCaseTests(unittest.TestCase):
     def run_cmd(
         self, cmd: str, *extra_args: str, timeout: float = 10.0, extra_env: dict[str, str] | None = None
     ) -> subprocess.CompletedProcess[str]:
-        env = {**os.environ, "AGENT_BRIDGE_LANG": "en", **(extra_env or {})}
+        env = {**os.environ, "AGENT_BRIDGE_LANG": "en", "PYTHONUTF8": "1", **(extra_env or {})}
         return subprocess.run(
             [sys.executable, str(self.run_py), "--cwd", tempfile.gettempdir(), "--timeout", str(timeout), *extra_args, cmd],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             env=env,
         )
 
@@ -146,7 +160,9 @@ class BridgeEdgeCaseTests(unittest.TestCase):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            env={**os.environ, "AGENT_BRIDGE_LANG": "en"},
+            encoding="utf-8",
+            errors="replace",
+            env={**os.environ, "AGENT_BRIDGE_LANG": "en", "PYTHONUTF8": "1"},
         )
         time.sleep(0.15)
         proc.send_signal(signal.SIGTERM)
@@ -160,13 +176,13 @@ class BridgeEdgeCaseTests(unittest.TestCase):
         orig = self.daemon_py.read_text(encoding="utf-8")
 
         self.daemon_py.write_text(orig + "\ndef broken(:\n", encoding="utf-8")
-        time.sleep(0.25)
+        time.sleep(0.5 if IS_WINDOWS else 0.25)
         r_mid = self.run_cmd("echo still_alive")
         self.assertEqual(r_mid.returncode, 0)
         self.assertEqual(r_mid.stdout.strip(), "still_alive")
 
         self.daemon_py.write_text(orig + "\n# valid update\n", encoding="utf-8")
-        time.sleep(0.35)
+        time.sleep(0.8 if IS_WINDOWS else 0.35)
         r_after = self.run_cmd("echo reloaded_ok")
         self.assertEqual(r_after.returncode, 0)
         self.assertEqual(r_after.stdout.strip(), "reloaded_ok")
