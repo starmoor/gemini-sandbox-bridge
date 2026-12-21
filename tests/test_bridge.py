@@ -91,7 +91,12 @@ class BridgeEdgeCaseTests(unittest.TestCase):
 
     def test_unicode_quotes_and_invalid_utf8(self) -> None:
         self.start_daemon()
-        r1 = self.run_cmd(f'{PY} -c "print(\'你好 🚀 \\"quoted\\"\')"')
+        shell_name = Path(os.environ.get("AGENT_BRIDGE_SHELL", "")).name.lower()
+        if IS_WINDOWS and shell_name in ("powershell.exe", "powershell", "pwsh.exe", "pwsh"):
+            q_cmd = f'{PY} -c \'print("你好 🚀 " + chr(34) + "quoted" + chr(34))\''
+        else:
+            q_cmd = f'{PY} -c "print(\'你好 🚀 \\"quoted\\"\')"'
+        r1 = self.run_cmd(q_cmd)
         self.assertEqual(r1.returncode, 0, r1.stderr)
         self.assertEqual(r1.stdout.strip(), '你好 🚀 "quoted"')
 

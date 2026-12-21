@@ -224,7 +224,9 @@ def build_shell_argv(cmd: object) -> str | list[str]:
     if IS_WINDOWS:
         shell_name = Path(DEFAULT_SHELL).name.lower()
         if shell_name in ("powershell.exe", "powershell", "pwsh.exe", "pwsh"):
-            return [DEFAULT_SHELL, "-NoProfile", "-Command", cmd_str]
+            # Preserve exact native exit codes (PowerShell -Command collapses non-zero to 1 otherwise).
+            ps_script = f"{cmd_str}\nif ($null -ne $LASTEXITCODE) {{ exit $LASTEXITCODE }}"
+            return [DEFAULT_SHELL, "-NoProfile", "-Command", ps_script]
         # Pass a raw command string to CreateProcess so subprocess.list2cmdline
         # does not escape double quotes into \" which cmd.exe does not understand.
         return f'"{DEFAULT_SHELL}" /d /s /c "{cmd_str}"'
