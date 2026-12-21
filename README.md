@@ -1,7 +1,5 @@
 # Gemini sandbox bridge
 
-![gemini-sandbox-bridge](assets/banner.png)
-
 [English](#english)
 
 Antigravity 额度不够用，而独立 `agy` 之外的 Gemini 额度又用不完？Gemini 桌面端在沙盒里面动不动弹窗？用这个小工具，让你的 Gemini 桌面端获得类似 `--dangerously-skip-permissions` / **Turbo 模式** 的免弹窗自动执行体验，甚至直接调度本机的其他 `claude`、`codex`。
