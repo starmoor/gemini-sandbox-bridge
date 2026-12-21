@@ -75,17 +75,17 @@ python3 daemon.py
 
 ---
 
-## 进阶用法：自动加载 AGENTS.md 与本机技能
+## 进阶用法：自动加载 AGENTS.md 规范
 
-Gemini 客户端不会自动读取 `AGENTS.md`，而 **Saved Info** 在实际使用中触发不如 Skill 灵敏。更稳定的做法是创建一个轻量的 `local-agents-rules` Skill，配合 `gemini-sandbox-bridge` 读取宿主机规范与本地技能。
+Gemini 客户端不会自动读取 `AGENTS.md`，而 **Saved Info** 在实际使用中触发不如 Skill 灵敏。更稳定的做法是创建一个轻量的 `local-agents-rules` Skill，配合 `gemini-sandbox-bridge` 按需读取宿主机全局与项目级规范。
 
 直接把下面这段提示词发给 Gemini 自动创建：
 
 ```text
 帮我创建一个名为 local-agents-rules 的精简 Skill：
-1. 触发条件：在会话涉及代码、调试、重构、架构、脚本、Git、技术文档、CLI 或本地项目时自动加载。
-2. 执行逻辑：读取本机 ~/.agents/AGENTS.md（及存在的 ~/.gemini/GEMINI.md 与项目根目录的 AGENTS.md / ARCHITECTURE.md）并按其中规范执行；需要复用 ~/.agents/skills/ 或 ~/.gemini/skills/ 下的本机技能时也按需读取。
-3. 结合 gemini-sandbox-bridge：当 ~ 不在当前已连接目录范围内时，通过 gemini-sandbox-bridge 读取上述宿主机文件；若本地文件工具与 bridge 均不可用，则直接继续任务。
+1. 触发条件：description 带中英双语关键词，只要会话涉及代码、调试、重构、架构、脚本、Git、技术文档、CLI 或本地项目就总是先加载。
+2. 读取内容与优先级：存在则读、缺失跳过——读取本机 ~/.agents/AGENTS.md、~/.gemini/GEMINI.md 及项目根目录的 AGENTS.md / ARCHITECTURE.md；若 ~/.agents/AGENTS.md 与 ~/.gemini/GEMINI.md 为同一文件或软链则只读一份，避免重复占上下文。优先级为：当前用户指令 > 项目级规范 > 全局规范。
+3. 读取方式与降级：已连接目录包含宿主机主目录时，直接用宿主机真实绝对路径读取（不要用 $HOME，它指向沙箱目录）；不包含时，先加载 gemini-sandbox-bridge 并用单条宿主机命令合并检查和读取上述文件（宿主机 Shell 可直接用 ~）。若本地文件工具与 bridge 均不可用，静默降级直接继续任务，不要阻塞。
 ```
 
 ---
@@ -243,17 +243,17 @@ That's it!
 
 ---
 
-## Advanced Usage: Auto-Load AGENTS.md & Local Skills
+## Advanced Usage: Auto-Load AGENTS.md Rules
 
-The Gemini app does not automatically read `AGENTS.md`, and **Saved Info** triggers less reliably than Skills. A better approach is a lightweight `local-agents-rules` Skill that pairs with `gemini-sandbox-bridge` to read your host rules and local CLI skills.
+The Gemini app does not automatically read `AGENTS.md`, and **Saved Info** triggers less reliably than Skills. A better approach is a lightweight `local-agents-rules` Skill that pairs with `gemini-sandbox-bridge` to load your global and project-level rules.
 
 Send this prompt to Gemini to create it automatically:
 
 ```text
 Create a concise Skill named local-agents-rules:
-1. Trigger: Load at the start of any session involving code, debugging, refactoring, architecture, scripts, git, technical docs, CLI, or local projects.
-2. Behavior: Read ~/.agents/AGENTS.md (plus ~/.gemini/GEMINI.md and project-root AGENTS.md / ARCHITECTURE.md if present) and follow them; also read local CLI skills under ~/.agents/skills/ or ~/.gemini/skills/ on demand.
-3. Pair with gemini-sandbox-bridge: When ~ is not in the currently connected folders, read those host files via the gemini-sandbox-bridge skill; if neither local file tools nor the bridge is available, proceed normally.
+1. Trigger: Use a strong trigger description (always load first) covering coding, debugging, refactoring, software architecture, scripts, git, technical docs, CLI, and local projects.
+2. Rules & precedence: Read existing files and skip missing ones—~/.agents/AGENTS.md, ~/.gemini/GEMINI.md, and project-root AGENTS.md / ARCHITECTURE.md. If ~/.agents/AGENTS.md and ~/.gemini/GEMINI.md resolve to the same file or symlink, read it only once. Precedence: current user instruction > project rules > global rules.
+3. Access & fallback: When the host home directory is connected, read directly using its real absolute path (never $HOME, which points to the agent sandbox); otherwise load gemini-sandbox-bridge and batch-check/read those files in a single host command (where ~ expands normally). If neither local file tools nor the bridge is available, fall back silently and proceed without blocking.
 ```
 
 ---
