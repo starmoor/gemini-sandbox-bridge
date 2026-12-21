@@ -97,7 +97,7 @@ Gemini 客户端不会自动读取 `AGENTS.md`，而 **Saved Info** 在实际使
 A：对**本机 Shell 命令**来说非常接近——只要你在宿主机终端开着 `daemon.py`，沙盒内调用 `run.py` 仅做本地文件读写、全程零弹窗（外部终端就是你的物理“YOLO 开关”，`Ctrl+C` 随时收回权限）。但相比原生 `--dangerously-skip-permissions`，有 5 点明确局限：
 - **只覆盖宿主机命令**：Gemini 自身的云端/应用操作仍需原有确认；若想连 UI 确认弹窗也自动放行，可另行搭配系统无障碍自动化工具或浏览器脚本，风险自负。
 - **不绕过模型自身的内置策略**：这个桥只解决本机沙盒限制；如果 Gemini 自身的安全/工具策略拦截了某项操作，不会借这个通道帮你绕过去，这个家伙非常死脑筋有些规则简直脑残比如“不允许写不存在的链接”，我也懒得和它掰扯了。
-- **不支持交互式输入**：固定 `stdin=DEVNULL`，无法在中途手动输入密码或操作交互式菜单；请改用非交互参数，并提前配好本机 SSH 密钥或 CLI 登录态。
+- **不支持交互式输入**：固定 `stdin=DEVNULL`，无法在中途手动输入密码或操作交互式菜单；提前配好本机免密态（SSH key、`gh auth login`、credential helper），交互式命令统一带非交互参数，基本就能绕开 95% 的中途输入场景。
 - **无实时流式输出**：命令跑完才会一次性回传结果，长任务执行期间聊天框看不到逐行滚动进度；耗时任务可放到后台重定向到日志文件，再按需 `tail` 查看进度。
 - **云端内置子代理不能直连**：Gemini 内置的云端并行子代理无法直接调用本机 `run.py`；需要并行执行宿主机任务时，由主会话在单条命令内并发拉起多个 `run.py`（也可并行调度本机 `claude` / `codex` 等）。
 
@@ -266,7 +266,7 @@ Create a concise Skill named local-agents-rules:
 A: For **host shell commands**, it's very close—as long as `daemon.py` is running in your external terminal, `run.py` only performs local file I/O with zero approval popups (that terminal window is your physical "YOLO switch"; hit `Ctrl+C` anytime to revoke access). That said, there are 5 clear boundaries:
 - **Host shell commands only**: Gemini's own cloud/app actions still use standard confirmation cards; if you also want UI prompts auto-approved, pair it separately with an OS accessibility automator or browser userscript at your own risk.
 - **Does not bypass the model's own built-in policies**: This bridge only lifts local sandbox restrictions; if Gemini's own safety or tool policy blocks an action, it won't route around it through this bridge. This thing is ridiculously stubborn—some of its rules are downright absurd (like "not allowed to write a URL that doesn't exist yet"), and honestly, I can't be bothered to argue with it anymore.
-- **Non-interactive only**: `stdin` is fixed to `DEVNULL`, so commands cannot prompt for passwords or interactive menus mid-run; use non-interactive flags and pre-configure SSH keys or CLI auth on the host.
+- **Non-interactive only**: `stdin` is fixed to `DEVNULL`, so commands cannot prompt for passwords or interactive menus mid-run; pre-configure passwordless auth on the host (SSH key, `gh auth login`, credential helper) and pass non-interactive flags to avoid 95% of mid-run prompts.
 - **No live streaming**: Output is returned all at once after the command finishes; for long-running jobs, run them in the background with output redirected to a log file and `tail` progress on demand.
 - **Built-in cloud subagents cannot connect directly**: Gemini's built-in cloud subagents cannot invoke your local `run.py` directly; to run host tasks in parallel, launch multiple `run.py` calls concurrently from the main session (which can also orchestrate local `claude` / `codex` agents in parallel).
 
