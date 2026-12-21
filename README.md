@@ -27,7 +27,7 @@ A：**零外部依赖**，纯 Python 3 标准库。就是在 skill 里告诉 Gem
 
 ### 方式一：全自动配置（推荐，直接交给 Gemini）
 
-直接把下面这句话复制发给 Gemini：
+在任务模式下，直接把下面这句话复制发给 Gemini：
 
 ```text
 读取 https://github.com/starmoor/gemini-sandbox-bridge 的 README.md，按里面的指引帮我完成全部配置。
@@ -67,7 +67,7 @@ python3 daemon.py
   请找到我电脑上的 gemini-sandbox-bridge 目录，读取里面的 SKILL.md，把其中的 <BRIDGE_DIR> 替换为该目录的真实绝对路径（不要用 ~ 或 $HOME），删掉开头的 > Setup: 那一行，然后帮我创建保存为一个名为 gemini-sandbox-bridge 的 Skill。
   ```
 
-- **方式 B（手动导入）**：打开网页版 Gemini → **设置 - Gems - View skills - Create - Upload**，导入仓库里的 [`SKILL.md`](./SKILL.md)（将里面的 `<BRIDGE_DIR>` 换成本仓库在你电脑上的真实绝对路径，并删掉开头的 `> Setup:` 那一行即可）。
+- **方式 B（手动导入）**：打开网页版 Gemini → **设置 - Gem - 查看 Skill -  创建 - 上传**，导入仓库里的 [`SKILL.md`](./SKILL.md)（将里面的 `<BRIDGE_DIR>` 换成本仓库在你电脑上的真实绝对路径，并删掉开头的 `> Setup:` 那一行即可）。
 
 这就完事了！
 
@@ -75,7 +75,7 @@ python3 daemon.py
 
 ## 进阶用法
 
-有了本项目的宿主机通道，可在 Gemini 的 **Saved Info** 里按需加入以下规则，无需手动授权隐藏目录：
+Gemini 客户端不会自动读 AGENTS.md，而有了本项目的宿主机通道，可在 Gemini 的 **Saved Info** 里按需加入以下规则（设置-个性化智能服务-给 Gemini 的指令）：
 
 - **自动加载全局与项目级规范**：
 
@@ -196,7 +196,7 @@ A: **Zero external dependencies**—pure Python 3 standard library (compatible w
 
 ### Option 1: Fully Automated Setup (Recommended — Let Gemini Do It)
 
-Copy and send this prompt directly to Gemini:
+In Task mode, copy and send this prompt directly to Gemini:
 
 ```text
 Read the README.md of https://github.com/starmoor/gemini-sandbox-bridge and follow its instructions to complete the full setup for me.
@@ -244,7 +244,7 @@ That's it!
 
 ## Advanced Usage
 
-With the host channel in place, add either or both lines to Gemini's **Saved Info** without manually granting access to hidden dotfiles directories:
+The Gemini app does not automatically read `AGENTS.md`. With the host channel in place, add either or both lines to Gemini's **Saved Info** (**Settings → Personal context → Instructions for Gemini**):
 
 - **Auto-load global and project-level rules**:
 
