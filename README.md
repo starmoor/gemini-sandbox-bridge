@@ -77,9 +77,9 @@ python3 daemon.py
 
 **Q：它真的等于 `--dangerously-skip-permissions` 吗？相比原生 YOLO / Turbo 模式有什么不足？**
 A：对**本机 Shell 命令**来说非常接近——只要你在宿主机终端开着 `daemon.py`，沙盒内调用 `run.py` 仅做本地文件读写、全程零弹窗（外部终端就是你的物理“YOLO 开关”，`Ctrl+C` 随时收回权限）。但相比原生 `--dangerously-skip-permissions`，有 5 点明确局限：
-- **只覆盖宿主机命令**：Gemini 自身的云端/应用操作（如发邮件、支付、浏览器代操、首次授权新文件夹）仍需原有确认。
+- **只覆盖宿主机命令**：Gemini 自身的云端/应用操作仍需原有确认。
 - **不绕过模型自身的内置策略**：这个桥只解决本机沙盒限制；如果 Gemini 自身的安全/工具策略拦截了某项操作，不会借这个通道帮你绕过去，这个家伙非常死脑筋有些规则简直脑残比如“不允许写不存在的链接”，我也懒得和它掰扯了。
-- **不支持交互式输入**：固定 `stdin=DEVNULL`，无法在中途手动输入密码或操作交互式菜单（需用非交互参数，如 `-y` / `--yes`）。
+- **不支持交互式输入**：固定 `stdin=DEVNULL`，无法在中途手动输入密码或操作交互式菜单，需改用非交互参数。
 - **无实时流式输出**：命令跑完才会一次性回传结果，长任务执行期间聊天框看不到逐行滚动进度。
 - **云端内置子代理不能直连**：Gemini 内置的云端并行子代理无法直接调用本机 `run.py`；需要并行执行宿主机任务时，由主会话在单条命令内并发拉起多个 `run.py`（也可并行调度本机 `claude` / `codex` 等）。
 
@@ -108,7 +108,7 @@ A：彩色日志只打印在你自己看的终端里（不占任何 Token），A
 A：不会。`run.py` 在 **3 秒** 内没被守护进程接单就会快速失败（返回 `124`）并打印明确的启动/重启命令；目录被移走时 `daemon.py` 也会直接告警退出。
 
 **Q：调大并发数会有性能损耗吗？**
-A：空闲和 I/O 密集场景（如并发调 API、`gh`、CLI Agent）几乎零损耗——线程池按需创建，默认并发为 `min(16, max(4, cpu_count))`，可通过 `AGENT_BRIDGE_MAX_WORKERS` 自由调整。只有在同时跑大量重型编译任务时才需要调低。
+A：空闲和 I/O 密集场景几乎零损耗——线程池按需创建，默认并发为 `min(16, max(4, cpu_count))`，可通过 `AGENT_BRIDGE_MAX_WORKERS` 自由调整。只有在同时跑大量重型编译任务时才需要调低。
 
 **Q：后台一直开着 `daemon.py`，会影响电脑休眠或增加耗电吗？**
 A：不会。脚本不申请任何防休眠锁，合盖或超时会正常休眠；空闲时接近 `0%` CPU 占用。
@@ -165,7 +165,7 @@ Running out of Antigravity quota? Tired of Gemini Desktop popping up permission 
 
 A: Running an AI assistant inside a local sandbox usually hits three walls:
 1. Having to click "Allow" over and over for every sensitive or networked command;
-2. No access to macOS Keychain, system root certificates, or SSH keys (e.g. `gh` failing with `OSStatus -26276`);
+2. No access to macOS Keychain, system root certificates, or SSH keys;
 3. No smooth way to invoke your host CLI toolchain or run multiple independent commands truly in parallel.
 
 **Q: Is it complicated? Do I need to install a bunch of dependencies?**
@@ -228,9 +228,9 @@ That's it!
 
 **Q: Is it really equivalent to `--dangerously-skip-permissions`? What are the limitations compared to native YOLO / Turbo mode?**
 A: For **host shell commands**, it's very close—as long as `daemon.py` is running in your external terminal, `run.py` only performs local file I/O with zero approval popups (that terminal window is your physical "YOLO switch"; hit `Ctrl+C` anytime to revoke access). That said, there are 5 clear boundaries:
-- **Host shell commands only**: Gemini's own cloud/app actions (sending email, payments, browser actions, connecting a new folder for the first time) still use standard confirmation cards.
+- **Host shell commands only**: Gemini's own cloud/app actions still use standard confirmation cards.
 - **Does not bypass the model's own built-in policies**: This bridge only lifts local sandbox restrictions; if Gemini's own safety or tool policy blocks an action, it won't route around it through this bridge. This thing is ridiculously stubborn—some of its rules are downright absurd (like "not allowed to write a URL that doesn't exist yet"), and honestly, I can't be bothered to argue with it anymore.
-- **Non-interactive only**: `stdin` is fixed to `DEVNULL`, so commands cannot prompt for passwords or interactive menus mid-run (use non-interactive flags like `-y` / `--yes`).
+- **Non-interactive only**: `stdin` is fixed to `DEVNULL`, so commands cannot prompt for passwords or interactive menus mid-run; use non-interactive flags instead.
 - **No live streaming**: Output is returned all at once after the command finishes; long-running jobs won't stream line-by-line into chat.
 - **Built-in cloud subagents cannot connect directly**: Gemini's built-in cloud subagents cannot invoke your local `run.py` directly; to run host tasks in parallel, launch multiple `run.py` calls concurrently from the main session (which can also orchestrate local `claude` / `codex` agents in parallel).
 
@@ -259,7 +259,7 @@ A: Colorful logs are printed only to your human terminal (0 tokens), while `run.
 A: No. `run.py` fails fast in **3 seconds** (`exit 124`) with the exact start/restart command if the daemon doesn't claim the request; `daemon.py` also logs a fatal warning and exits cleanly if its directory disappears.
 
 **Q: Does raising concurrency hurt performance?**
-A: For idle or I/O-bound workloads (APIs, `gh`, CLI agents), overhead is negligible—worker threads are created lazily up to `min(16, max(4, cpu_count))` by default (override via `AGENT_BRIDGE_MAX_WORKERS`). Only lower it if you run heavy parallel compilations.
+A: For idle or I/O-bound workloads, overhead is negligible—worker threads are created lazily up to `min(16, max(4, cpu_count))` by default (override via `AGENT_BRIDGE_MAX_WORKERS`). Only lower it if you run heavy parallel compilations.
 
 **Q: Does leaving `daemon.py` open prevent sleep or drain battery?**
 A: No. It takes zero power/sleep assertions, so your computer sleeps normally; while idle, CPU usage is near `0%`.

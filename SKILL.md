@@ -15,15 +15,15 @@ python3 <BRIDGE_DIR>/run.py --cwd <working_dir> [--timeout <seconds>] "<command>
 ```
 
 - Default timeout `180`s (`124`=timeout, `130`=interrupted). If `daemon.py` isn't running, `run.py` fails in `3`s (`124`); ask the user to run `python3 <BRIDGE_DIR>/daemon.py` in an external terminal.
-- If `<BRIDGE_DIR>/run.py` is missing (e.g., another device), don't retry the missing path: fall back to normal `client:run_command` if host access isn't needed, else ask the user for this device's path or where to `git clone https://github.com/starmoor/gemini-sandbox-bridge.git` (never use `~` or `$HOME`).
+- If `<BRIDGE_DIR>/run.py` is missing, don't retry the missing path: fall back to normal `client:run_command` if host access isn't needed, else ask the user for this device's path or where to `git clone https://github.com/starmoor/gemini-sandbox-bridge.git` (never use `~` or `$HOME`).
 
 ## Parallel Execution
 
 - Issuing multiple separate `client:run_command` tool calls runs them sequentially on the client side.
-- To execute host commands concurrently through `daemon.py`, launch multiple `run.py` processes inside a **single** `client:run_command` (e.g., shell background `&` + `wait`, `xargs -P`, or Python `ThreadPoolExecutor`).
+- To execute host commands concurrently through `daemon.py`, launch multiple `run.py` processes inside a **single** `client:run_command`.
 
 ## Constraints
 
 - Commands run via the host shell with no `stdin` (non-interactive); escape nested quotes carefully.
-- Avoid concurrent writes to the same Git repo or build directory (e.g., Cargo `target/`).
+- Avoid concurrent writes to the same Git repo or build directory.
 - Never kill or restart `daemon.py` unless explicitly requested.
