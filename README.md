@@ -27,10 +27,10 @@ A：**零外部依赖**，纯 Python 3 标准库。就是在 skill 里告诉 Gem
 
 ### 方式一：全自动配置（推荐，直接交给 Gemini）
 
-把本仓库链接（或已下载的 `gemini-sandbox-bridge` 目录）发给 Gemini，直接说一句：
+直接把下面这句话复制发给 Gemini：
 
 ```text
-读取 gemini-sandbox-bridge 的 README.md，按里面的指引帮我完成全部配置。
+读取 https://github.com/starmoor/gemini-sandbox-bridge 的 README.md，按里面的指引帮我完成全部配置。
 ```
 
 > **给 Gemini 的自动配置指引**：
@@ -178,10 +178,10 @@ A: **Zero external dependencies**—pure Python 3 standard library (compatible w
 
 ### Option 1: Fully Automated Setup (Recommended — Let Gemini Do It)
 
-Send this repository link (or your downloaded `gemini-sandbox-bridge` folder) to Gemini and say:
+Copy and send this prompt directly to Gemini:
 
 ```text
-Read README.md in gemini-sandbox-bridge and follow its instructions to complete the full setup for me.
+Read the README.md of https://github.com/starmoor/gemini-sandbox-bridge and follow its instructions to complete the full setup for me.
 ```
 
 > **Automated setup instructions for Gemini**:
