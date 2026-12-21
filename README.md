@@ -137,10 +137,10 @@ A：不会卡死或反复报错。`SKILL.md` 里已内置兜底：找不到 `run
 
 ## 进阶用法
 
-有了本项目的宿主机通道，在 Gemini 的 **Saved Info** 里加上下面这句，即可自动加载全局与项目级规范，无需手动授权隐藏目录：
+有了本项目的宿主机通道，在 Gemini 的 **Saved Info** 里加上下面这句，即可自动加载全局与项目级规范，并直接复用本机已有的 CLI 技能与规则，无需手动授权隐藏目录：
 
 ```text
-涉及本地代码或文档任务时，先通过 gemini-sandbox-bridge 检查并读取 ~/.agents/AGENTS.md、~/.claude/CLAUDE.md、~/.gemini/GEMINI.md 以及项目根目录的 AGENTS.md 与 CLAUDE.md，按其中规范执行。
+涉及本地代码或文档任务时，先通过 gemini-sandbox-bridge 检查并读取 ~/.agents/AGENTS.md、~/.claude/CLAUDE.md、~/.gemini/GEMINI.md 及项目根目录的 AGENTS.md 与 CLAUDE.md；需要专项能力时，可按需读取 ~/.agents/skills/ 与 ~/.claude/rules/ 下的本地技能与规则执行。
 ```
 
 ---
@@ -298,10 +298,10 @@ A: It won't get stuck in retry loops. `SKILL.md` includes a fallback: when `run.
 
 ## Advanced Usage
 
-With the host channel in place, add this single line to Gemini's **Saved Info** to automatically load your global and project-level agent rules without manually granting access to hidden dotfiles directories:
+With the host channel in place, add this to Gemini's **Saved Info** to automatically load your global and project-level agent rules and reuse local CLI skills without manually granting access to hidden dotfiles directories:
 
 ```text
-When working on local code or docs, first use gemini-sandbox-bridge to read any existing ~/.agents/AGENTS.md, ~/.claude/CLAUDE.md, ~/.gemini/GEMINI.md, and project-root AGENTS.md or CLAUDE.md, and follow those rules.
+When working on local code or docs, first use gemini-sandbox-bridge to read any existing ~/.agents/AGENTS.md, ~/.claude/CLAUDE.md, ~/.gemini/GEMINI.md, and project-root AGENTS.md or CLAUDE.md; when specialized workflows are needed, also reuse local skills and rules under ~/.agents/skills/ and ~/.claude/rules/.
 ```
 
 ---
