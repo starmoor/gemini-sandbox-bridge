@@ -86,6 +86,7 @@ Gemini 客户端不会自动读取 `AGENTS.md`，而 **Saved Info** 在实际使
 1. 触发条件：只要会话涉及代码、调试、重构、架构、脚本、Git、技术文档、CLI 或本地项目就总是先加载。
 2. 读取内容与优先级：存在则读、缺失跳过——读取本机 ~/.agents/AGENTS.md、~/.gemini/GEMINI.md 及项目根目录的 AGENTS.md / ARCHITECTURE.md；若 ~/.agents/AGENTS.md 与 ~/.gemini/GEMINI.md 为同一文件或软链则只读一份，避免重复占上下文。优先级为：当前用户指令 > 项目级规范 > 全局规范。
 3. 读取方式与降级：已连接目录包含宿主机主目录时，直接用宿主机真实绝对路径读取（不要用 $HOME，它指向沙箱目录）；不包含时，先加载 gemini-sandbox-bridge 并用单条宿主机命令合并检查和读取上述文件（宿主机 Shell 可直接用 ~）。若本地文件工具与 bridge 均不可用，静默降级直接继续任务，不要阻塞。
+4. 精简要求：正文控制在 20 行以内，不重复写 When to Use / Gotchas，且不写死特定平台的 Shell 语法。
 ```
 
 ---
@@ -254,6 +255,7 @@ Create a concise Skill named local-agents-rules:
 1. Trigger: Use a strong trigger description (always load first) covering coding, debugging, refactoring, software architecture, scripts, git, technical docs, CLI, and local projects.
 2. Rules & precedence: Read existing files and skip missing ones—~/.agents/AGENTS.md, ~/.gemini/GEMINI.md, and project-root AGENTS.md / ARCHITECTURE.md. If ~/.agents/AGENTS.md and ~/.gemini/GEMINI.md resolve to the same file or symlink, read it only once. Precedence: current user instruction > project rules > global rules.
 3. Access & fallback: When the host home directory is connected, read directly using its real absolute path (never $HOME, which points to the agent sandbox); otherwise load gemini-sandbox-bridge and batch-check/read those files in a single host command (where ~ expands normally). If neither local file tools nor the bridge is available, fall back silently and proceed without blocking.
+4. Conciseness: Keep the body under 20 lines, omit redundant When to Use / Gotchas sections, and avoid hardcoding platform-specific shell syntax.
 ```
 
 ---
