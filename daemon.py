@@ -636,6 +636,15 @@ def main() -> None:
         ),
         "ready",
     )
+    log(
+        "提示",
+        "INFO",
+        msg(
+            "使用期间请保持此窗口运行（可最小化），按 Ctrl+C 停止",
+            "Keep this window open while using the bridge (minimizing is fine); press Ctrl+C to stop",
+        ),
+        "info",
+    )
     cleanup_stale_files(clean_outbox=True, startup=True)
     if args.update_check:
         threading.Thread(target=check_git_updates, args=(args.reload,), daemon=True).start()
