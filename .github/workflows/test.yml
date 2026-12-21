@@ -1,0 +1,27 @@
+name: Cross-Platform Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run test suite
+        run: python -m unittest -v tests/test_bridge.py
+      - name: Run test suite (Windows PowerShell)
+        if: runner.os == 'Windows'
+        env:
+          AGENT_BRIDGE_SHELL: powershell
+        run: python -m unittest -v tests/test_bridge.py
