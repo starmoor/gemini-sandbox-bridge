@@ -92,18 +92,18 @@ class BridgeEdgeCaseTests(unittest.TestCase):
     def test_unicode_quotes_and_invalid_utf8(self) -> None:
         self.start_daemon()
         r1 = self.run_cmd(f'{PY} -c "print(\'你好 🚀 \\"quoted\\"\')"')
-        self.assertEqual(r1.returncode, 0)
+        self.assertEqual(r1.returncode, 0, r1.stderr)
         self.assertEqual(r1.stdout.strip(), '你好 🚀 "quoted"')
 
         r2 = self.run_cmd(f'{PY} -c "import sys; sys.stdout.buffer.write(b\'\\xff\\xfeok\\n\')"')
-        self.assertEqual(r2.returncode, 0)
+        self.assertEqual(r2.returncode, 0, r2.stderr)
         self.assertIn("ok", r2.stdout)
 
     def test_ansi_stripping_and_raw_mode(self) -> None:
         self.start_daemon()
         cmd = f'{PY} -c "print(\'\\x1b[1;31mRED\\x1b[0m plain\')"'
         r_clean = self.run_cmd(cmd)
-        self.assertEqual(r_clean.returncode, 0)
+        self.assertEqual(r_clean.returncode, 0, r_clean.stderr)
         self.assertEqual(r_clean.stdout.strip(), "RED plain")
 
         r_raw = self.run_cmd(cmd, "--raw")

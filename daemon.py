@@ -217,7 +217,7 @@ def read_capped_file(path: Path, max_bytes: int) -> str:
         return ""
 
 
-def build_shell_argv(cmd: object) -> list[str]:
+def build_shell_argv(cmd: object) -> str | list[str]:
     if isinstance(cmd, list):
         return [str(x) for x in cmd]
     cmd_str = str(cmd)
@@ -225,7 +225,9 @@ def build_shell_argv(cmd: object) -> list[str]:
         shell_name = Path(DEFAULT_SHELL).name.lower()
         if shell_name in ("powershell.exe", "powershell", "pwsh.exe", "pwsh"):
             return [DEFAULT_SHELL, "-NoProfile", "-Command", cmd_str]
-        return [DEFAULT_SHELL, "/d", "/s", "/c", cmd_str]
+        # Pass a raw command string to CreateProcess so subprocess.list2cmdline
+        # does not escape double quotes into \" which cmd.exe does not understand.
+        return f'"{DEFAULT_SHELL}" /d /s /c "{cmd_str}"'
     return [DEFAULT_SHELL, "-lc", cmd_str]
 
 
