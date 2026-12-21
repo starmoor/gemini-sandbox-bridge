@@ -73,6 +73,24 @@ python3 daemon.py
 
 ---
 
+## 进阶用法
+
+有了本项目的宿主机通道，可在 Gemini 的 **Saved Info** 里按需加入以下规则，无需手动授权隐藏目录：
+
+- **自动加载全局与项目级规范**：
+
+```text
+涉及本地代码或文档任务时，先通过 gemini-sandbox-bridge 检查并读取 ~/.gemini/GEMINI.md、~/.agents/AGENTS.md 及项目根目录的 GEMINI.md 与 AGENTS.md，按其中规范执行。
+```
+
+- **按需复用本机 CLI 技能**：
+
+```text
+涉及专项任务时，可通过 gemini-sandbox-bridge 按需读取 ~/.gemini/skills/ 与 ~/.agents/skills/ 下的本地技能执行。
+```
+
+---
+
 ## 常见疑问（Q&A）
 
 **Q：它真的等于 `--dangerously-skip-permissions` 吗？相比原生 YOLO / Turbo 模式有什么不足？**
@@ -132,24 +150,6 @@ A：不会卡死或反复报错。`SKILL.md` 里已内置兜底：找不到 `run
 | `AGENT_BRIDGE_MAX_OUTPUT_BYTES` | `10485760`（10 MiB） | 单任务单流内存保护上限 |
 | `AGENT_BRIDGE_LANG` | 自动检测系统语言 | 强制指定提示语言（`zh` / `en`） |
 | `AGENT_BRIDGE_SHELL` | macOS `/bin/zsh`，Windows `cmd.exe`，Linux `$SHELL` | 覆盖命令执行 Shell |
-
----
-
-## 进阶用法
-
-有了本项目的宿主机通道，可在 Gemini 的 **Saved Info** 里按需加入以下规则，无需手动授权隐藏目录：
-
-- **自动加载全局与项目级规范**：
-
-```text
-涉及本地代码或文档任务时，先通过 gemini-sandbox-bridge 检查并读取 ~/.gemini/GEMINI.md、~/.agents/AGENTS.md 及项目根目录的 GEMINI.md 与 AGENTS.md，按其中规范执行。
-```
-
-- **按需复用本机 CLI 技能**：
-
-```text
-涉及专项任务时，可通过 gemini-sandbox-bridge 按需读取 ~/.gemini/skills/ 与 ~/.agents/skills/ 下的本地技能执行。
-```
 
 ---
 
@@ -242,6 +242,24 @@ That's it!
 
 ---
 
+## Advanced Usage
+
+With the host channel in place, add either or both lines to Gemini's **Saved Info** without manually granting access to hidden dotfiles directories:
+
+- **Auto-load global and project-level rules**:
+
+```text
+When working on local code or docs, first use gemini-sandbox-bridge to read any existing ~/.gemini/GEMINI.md, ~/.agents/AGENTS.md, and project-root GEMINI.md or AGENTS.md, and follow those rules.
+```
+
+- **Reuse local CLI skills on demand**:
+
+```text
+When specialized workflows are needed, use gemini-sandbox-bridge to read and apply local skills under ~/.gemini/skills/ and ~/.agents/skills/ on demand.
+```
+
+---
+
 ## Q&A
 
 **Q: Is it really equivalent to `--dangerously-skip-permissions`? What are the limitations compared to native YOLO / Turbo mode?**
@@ -301,24 +319,6 @@ A: It won't get stuck in retry loops. `SKILL.md` includes a fallback: when `run.
 | `AGENT_BRIDGE_MAX_OUTPUT_BYTES` | `10485760` (10 MiB) | Per-stream memory protection cap |
 | `AGENT_BRIDGE_LANG` | Auto-detect OS language | Force log/prompt language (`zh` / `en`) |
 | `AGENT_BRIDGE_SHELL` | `/bin/zsh` (macOS), `cmd.exe` (Windows), `$SHELL` (Linux) | Override shell used to execute string commands |
-
----
-
-## Advanced Usage
-
-With the host channel in place, add either or both lines to Gemini's **Saved Info** without manually granting access to hidden dotfiles directories:
-
-- **Auto-load global and project-level rules**:
-
-```text
-When working on local code or docs, first use gemini-sandbox-bridge to read any existing ~/.gemini/GEMINI.md, ~/.agents/AGENTS.md, and project-root GEMINI.md or AGENTS.md, and follow those rules.
-```
-
-- **Reuse local CLI skills on demand**:
-
-```text
-When specialized workflows are needed, use gemini-sandbox-bridge to read and apply local skills under ~/.gemini/skills/ and ~/.agents/skills/ on demand.
-```
 
 ---
 
