@@ -93,7 +93,7 @@ class BridgeEdgeCaseTests(unittest.TestCase):
         self.start_daemon()
         shell_name = Path(os.environ.get("AGENT_BRIDGE_SHELL", "")).name.lower()
         if IS_WINDOWS and shell_name in ("powershell.exe", "powershell", "pwsh.exe", "pwsh"):
-            q_cmd = f'{PY} -c \'print("你好 🚀 " + chr(34) + "quoted" + chr(34))\''
+            q_cmd = f'{PY} -c "print(\'你好 🚀 \' + chr(34) + \'quoted\' + chr(34))"'
         else:
             q_cmd = f'{PY} -c "print(\'你好 🚀 \\"quoted\\"\')"'
         r1 = self.run_cmd(q_cmd)

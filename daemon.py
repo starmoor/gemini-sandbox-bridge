@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import json
@@ -224,9 +225,14 @@ def build_shell_argv(cmd: object) -> str | list[str]:
     if IS_WINDOWS:
         shell_name = Path(DEFAULT_SHELL).name.lower()
         if shell_name in ("powershell.exe", "powershell", "pwsh.exe", "pwsh"):
-            # Preserve exact native exit codes (PowerShell -Command collapses non-zero to 1 otherwise).
-            ps_script = f"{cmd_str}\nif ($null -ne $LASTEXITCODE) {{ exit $LASTEXITCODE }}"
-            return [DEFAULT_SHELL, "-NoProfile", "-Command", ps_script]
+            # Use UTF-16LE EncodedCommand with UTF-8 console output and exact native exit codes.
+            ps_script = (
+                "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n"
+                f"{cmd_str}\n"
+                "if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }"
+            )
+            encoded = base64.b64encode(ps_script.encode("utf-16-le")).decode("ascii")
+            return [DEFAULT_SHELL, "-NoProfile", "-EncodedCommand", encoded]
         # Pass a raw command string to CreateProcess so subprocess.list2cmdline
         # does not escape double quotes into \" which cmd.exe does not understand.
         return f'"{DEFAULT_SHELL}" /d /s /c "{cmd_str}"'
