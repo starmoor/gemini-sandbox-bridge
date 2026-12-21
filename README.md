@@ -42,7 +42,9 @@ A：**零外部依赖**，纯 Python 3 标准库。就是在 skill 里告诉 Gem
 
 ### 方式二：手动 3 步配置
 
-#### 1. 克隆仓库（放到你习惯的任意目录即可）
+#### 1. 克隆仓库
+
+放到会话会连接的目录范围内，例如和你的代码仓库一起放在 `~/MyProjects` 下；因为 `run.py` 的队列目录就在仓库内，如果会话只连了单个子项目，需一并连接本仓库目录。
 
 ```bash
 git clone https://github.com/starmoor/gemini-sandbox-bridge.git
@@ -73,20 +75,17 @@ python3 daemon.py
 
 ---
 
-## 进阶用法
+## 进阶用法：自动加载 AGENTS.md 与本机技能
 
-Gemini 客户端不会自动读 AGENTS.md，而有了本项目的宿主机通道，可在 Gemini 的 **Saved Info** 里按需加入以下规则（设置-个性化智能服务-给 Gemini 的指令）：
+Gemini 客户端不会自动读取 `AGENTS.md`，而 **Saved Info** 在实际使用中触发不如 Skill 灵敏。更稳定的做法是创建一个轻量的 `local-agents-rules` Skill，配合 `gemini-sandbox-bridge` 读取宿主机规范与本地技能。
 
-- **自动加载全局与项目级规范**：
-
-```text
-涉及本地代码或文档任务时，先通过 gemini-sandbox-bridge 检查并读取 ~/.gemini/GEMINI.md、~/.agents/AGENTS.md 及项目根目录的 GEMINI.md 与 AGENTS.md，按其中规范执行。
-```
-
-- **按需复用本机 CLI 技能**：
+直接把下面这段提示词发给 Gemini 自动创建：
 
 ```text
-涉及专项任务时，可通过 gemini-sandbox-bridge 按需读取 ~/.gemini/skills/ 与 ~/.agents/skills/ 下的本地技能执行。
+帮我创建一个名为 local-agents-rules 的精简 Skill：
+1. 触发条件：在会话涉及代码、调试、重构、架构、脚本、Git、技术文档、CLI 或本地项目时自动加载。
+2. 执行逻辑：读取本机 ~/.agents/AGENTS.md（及存在的 ~/.gemini/GEMINI.md 与项目根目录的 AGENTS.md / ARCHITECTURE.md）并按其中规范执行；需要复用 ~/.agents/skills/ 或 ~/.gemini/skills/ 下的本机技能时也按需读取。
+3. 结合 gemini-sandbox-bridge：当 ~ 不在当前已连接目录范围内时，通过 gemini-sandbox-bridge 读取上述宿主机文件；若本地文件工具与 bridge 均不可用，则直接继续任务。
 ```
 
 ---
@@ -211,7 +210,9 @@ Read the README.md of https://github.com/starmoor/gemini-sandbox-bridge and foll
 
 ### Option 2: Manual 3-Step Setup
 
-#### 1. Clone the repository (anywhere you like)
+#### 1. Clone the repository
+
+Place it inside a folder your Gemini sessions connect to, such as alongside your code repos under `~/MyProjects`. Because `run.py` exchanges queue files inside this repo, if a session only connects a single project subfolder, connect this repo folder as well.
 
 ```bash
 git clone https://github.com/starmoor/gemini-sandbox-bridge.git
@@ -242,20 +243,17 @@ That's it!
 
 ---
 
-## Advanced Usage
+## Advanced Usage: Auto-Load AGENTS.md & Local Skills
 
-The Gemini app does not automatically read `AGENTS.md`. With the host channel in place, add either or both lines to Gemini's **Saved Info** (**Settings → Personal context → Instructions for Gemini**):
+The Gemini app does not automatically read `AGENTS.md`, and **Saved Info** triggers less reliably than Skills. A better approach is a lightweight `local-agents-rules` Skill that pairs with `gemini-sandbox-bridge` to read your host rules and local CLI skills.
 
-- **Auto-load global and project-level rules**:
-
-```text
-When working on local code or docs, first use gemini-sandbox-bridge to read any existing ~/.gemini/GEMINI.md, ~/.agents/AGENTS.md, and project-root GEMINI.md or AGENTS.md, and follow those rules.
-```
-
-- **Reuse local CLI skills on demand**:
+Send this prompt to Gemini to create it automatically:
 
 ```text
-When specialized workflows are needed, use gemini-sandbox-bridge to read and apply local skills under ~/.gemini/skills/ and ~/.agents/skills/ on demand.
+Create a concise Skill named local-agents-rules:
+1. Trigger: Load at the start of any session involving code, debugging, refactoring, architecture, scripts, git, technical docs, CLI, or local projects.
+2. Behavior: Read ~/.agents/AGENTS.md (plus ~/.gemini/GEMINI.md and project-root AGENTS.md / ARCHITECTURE.md if present) and follow them; also read local CLI skills under ~/.agents/skills/ or ~/.gemini/skills/ on demand.
+3. Pair with gemini-sandbox-bridge: When ~ is not in the currently connected folders, read those host files via the gemini-sandbox-bridge skill; if neither local file tools nor the bridge is available, proceed normally.
 ```
 
 ---
