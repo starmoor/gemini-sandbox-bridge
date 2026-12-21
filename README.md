@@ -34,7 +34,7 @@ A：**零外部依赖**，纯 Python 3 标准库。就是在 skill 里告诉 Gem
 ```
 
 > **给 Gemini 的自动配置指引**：
-> 1. 若尚未克隆，在用户指定的真实目录（如 `/Users/...`，勿用 `~` 或 `$HOME`）执行 `git clone https://github.com/starmoor/gemini-sandbox-bridge.git`；若已存在，定位其真实绝对路径。
+> 1. 若尚未克隆，在用户指定的真实目录（勿用 `~` 或 `$HOME`）执行 `git clone https://github.com/starmoor/gemini-sandbox-bridge.git`；若已存在，定位其真实绝对路径。
 > 2. 读取该目录下的 `SKILL.md`，将 `<BRIDGE_DIR>` 替换为真实绝对路径、**删掉开头的 `> Setup:` 那一行**，然后保存为名为 `gemini-sandbox-bridge` 的 Skill。
 > 3. **不要在沙盒内启动 `daemon.py`**，直接给出 `python3 <真实绝对路径>/daemon.py` 让用户在宿主机终端运行即可。
 
@@ -185,7 +185,7 @@ Read the README.md of https://github.com/starmoor/gemini-sandbox-bridge and foll
 ```
 
 > **Automated setup instructions for Gemini**:
-> 1. If not cloned yet, run `git clone https://github.com/starmoor/gemini-sandbox-bridge.git` in the user's real directory (e.g. `/Users/...`, never `~` or `$HOME`); if it already exists, locate its real absolute path.
+> 1. If not cloned yet, run `git clone https://github.com/starmoor/gemini-sandbox-bridge.git` in the user's real directory (never `~` or `$HOME`); if it already exists, locate its real absolute path.
 > 2. Read `SKILL.md` in that directory, replace `<BRIDGE_DIR>` with the real absolute path, **delete the `> Setup:` line**, and save it as a Skill named `gemini-sandbox-bridge`.
 > 3. **Do not start `daemon.py` inside the sandbox**; simply give the user `python3 <real-absolute-path>/daemon.py` to run in an external host terminal.
 
