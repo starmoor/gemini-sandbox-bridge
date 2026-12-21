@@ -14,11 +14,8 @@ Run commands on the host synchronously via `client:run_command` with `RequiresNe
 python3 <BRIDGE_DIR>/run.py --cwd <working_dir> [--timeout <seconds>] "<command>"
 ```
 
-- Default timeout is `180`s (exits `124` on timeout; exits `130` if interrupted).
-- If `daemon.py` is not running (or the folder was renamed without restarting), `run.py` fails fast within `3`s with exit code `124`. Ask the user to start/restart it in an external terminal:
-  ```bash
-  python3 <BRIDGE_DIR>/daemon.py
-  ```
+- Default timeout `180`s (`124`=timeout, `130`=interrupted). If `daemon.py` isn't running, `run.py` fails in `3`s (`124`); ask the user to run `python3 <BRIDGE_DIR>/daemon.py` in an external terminal.
+- If `<BRIDGE_DIR>/run.py` is missing (e.g., another device), don't search the disk or retry: fall back to normal `client:run_command` if host access isn't needed, else ask the user for this device's path or where to `git clone https://github.com/starmoor/gemini-sandbox-bridge.git` (never use `~` or `$HOME`).
 
 ## Parallel Execution
 
