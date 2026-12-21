@@ -22,8 +22,9 @@ ROOT = SCRIPT_PATH.parent
 INBOX = ROOT / "inbox"
 OUTBOX = ROOT / "outbox"
 TMP = ROOT / "tmp"
+IS_WINDOWS = os.name == "nt"
 WAIT_TIMEOUT_SEC = 30.0
-FALLBACK_POLL_SEC = 0.2
+FALLBACK_POLL_SEC = 0.05
 DEFAULT_TIMEOUT = 180
 OUTBOX_TTL_SEC = 3600.0
 CLEANUP_INTERVAL_SEC = 300.0
@@ -31,9 +32,10 @@ MAX_WORKERS = max(
     1,
     int(os.environ.get("AGENT_BRIDGE_MAX_WORKERS", min(16, max(4, os.cpu_count() or 4)))),
 )
-DEFAULT_SHELL = (
-    os.environ.get("AGENT_BRIDGE_SHELL")
-    or ("/bin/zsh" if Path("/bin/zsh").exists() else os.environ.get("SHELL", "/bin/sh"))
+DEFAULT_SHELL = os.environ.get("AGENT_BRIDGE_SHELL") or (
+    os.environ.get("COMSPEC", "cmd.exe")
+    if IS_WINDOWS
+    else ("/bin/zsh" if Path("/bin/zsh").exists() else os.environ.get("SHELL", "/bin/sh"))
 )
 MAX_OUTPUT_BYTES = max(
     1024,
@@ -74,10 +76,32 @@ def detect_zh() -> bool:
                         return s.lower().startswith("zh")
         except Exception:
             pass
+    elif IS_WINDOWS:
+        try:
+            import ctypes
+
+            lang_id = ctypes.windll.kernel32.GetUserDefaultUILanguage()  # type: ignore[attr-defined]
+            return (lang_id & 0xFF) == 0x04
+        except Exception:
+            pass
     return False
 
 
 IS_ZH = detect_zh()
+
+
+def _enable_windows_ansi() -> bool:
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+        mode = ctypes.c_uint32()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            return bool(kernel32.SetConsoleMode(handle, mode.value | 0x0004))
+    except Exception:
+        pass
+    return False
 
 
 def _use_color(stream: object) -> bool:
@@ -88,7 +112,11 @@ def _use_color(stream: object) -> bool:
     if os.environ.get("TERM") == "dumb":
         return False
     isatty = getattr(stream, "isatty", None)
-    return bool(isatty and isatty())
+    if not (isatty and isatty()):
+        return False
+    if IS_WINDOWS:
+        return _enable_windows_ansi()
+    return True
 
 
 USE_COLOR = _use_color(sys.stdout)
@@ -137,17 +165,21 @@ def build_host_env() -> dict[str, str]:
     env.pop("FORCE_COLOR", None)
     env.setdefault("NO_COLOR", "1")
     env.setdefault("CLICOLOR", "0")
+    if IS_WINDOWS:
+        env.setdefault("PYTHONUTF8", "1")
+        env.setdefault("PYTHONIOENCODING", "utf-8")
     home = Path.home()
     extra_dirs = [
-        "/opt/homebrew/bin",
-        "/usr/local/bin",
         str(home / ".cargo" / "bin"),
         str(home / ".local" / "bin"),
     ]
-    current_parts = [p for p in env.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin").split(":") if p]
+    if not IS_WINDOWS:
+        extra_dirs = ["/opt/homebrew/bin", "/usr/local/bin", *extra_dirs]
+    default_path = "" if IS_WINDOWS else "/usr/bin:/bin:/usr/sbin:/sbin"
+    current_parts = [p for p in env.get("PATH", default_path).split(os.pathsep) if p]
     prefix = [d for d in extra_dirs if d not in current_parts and Path(d).is_dir()]
     if prefix:
-        env["PATH"] = ":".join(prefix + current_parts)
+        env["PATH"] = os.pathsep.join(prefix + current_parts)
     return env
 
 
@@ -185,38 +217,74 @@ def read_capped_file(path: Path, max_bytes: int) -> str:
         return ""
 
 
+def build_shell_argv(cmd: object) -> list[str]:
+    if isinstance(cmd, list):
+        return [str(x) for x in cmd]
+    cmd_str = str(cmd)
+    if IS_WINDOWS:
+        shell_name = Path(DEFAULT_SHELL).name.lower()
+        if shell_name in ("powershell.exe", "powershell", "pwsh.exe", "pwsh"):
+            return [DEFAULT_SHELL, "-NoProfile", "-Command", cmd_str]
+        return [DEFAULT_SHELL, "/d", "/s", "/c", cmd_str]
+    return [DEFAULT_SHELL, "-lc", cmd_str]
+
+
+def _terminate_process_tree(proc: subprocess.Popen[bytes]) -> None:
+    if IS_WINDOWS:
+        try:
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=3.0,
+            )
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        try:
+            proc.wait(timeout=1.0)
+        except Exception:
+            pass
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=2.0)
+    except Exception:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except Exception:
+            pass
+        try:
+            proc.wait(timeout=1.0)
+        except Exception:
+            pass
+
+
 def run_subprocess(
     cmd: object, cwd: str, env: dict[str, str], timeout: float, task_id: str
 ) -> tuple[int, str, str]:
-    argv = [str(x) for x in cmd] if isinstance(cmd, list) else [DEFAULT_SHELL, "-lc", str(cmd)]
+    argv = build_shell_argv(cmd)
     out_file = TMP / f"{task_id}.{threading.get_ident()}.out.tmp"
     err_file = TMP / f"{task_id}.{threading.get_ident()}.err.tmp"
+    popen_kwargs: dict[str, object] = {
+        "cwd": cwd,
+        "env": env,
+        "stdin": subprocess.DEVNULL,
+    }
+    if IS_WINDOWS:
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
     try:
         with out_file.open("wb") as out_f, err_file.open("wb") as err_f:
-            proc = subprocess.Popen(
-                argv,
-                cwd=cwd,
-                env=env,
-                stdin=subprocess.DEVNULL,
-                stdout=out_f,
-                stderr=err_f,
-                start_new_session=True,
-            )
+            proc = subprocess.Popen(argv, stdout=out_f, stderr=err_f, **popen_kwargs)  # type: ignore[arg-type]
             try:
                 rc = proc.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(proc.pid, signal.SIGTERM)
-                    proc.wait(timeout=2.0)
-                except Exception:
-                    try:
-                        os.killpg(proc.pid, signal.SIGKILL)
-                    except Exception:
-                        pass
-                    try:
-                        proc.wait(timeout=1.0)
-                    except Exception:
-                        pass
+                _terminate_process_tree(proc)
                 return 124, "", msg(
                     f"命令超时（超过 {timeout:g} 秒，已终止子进程组）",
                     f"timeout after {timeout:g}s (process group terminated)",
@@ -485,7 +553,7 @@ def drain_inbox(pool: ThreadPoolExecutor, in_flight: set[str]) -> bool:
                 claimed = TMP / f"run-{entry.name}"
                 try:
                     os.replace(entry.path, claimed)
-                except FileNotFoundError:
+                except (FileNotFoundError, PermissionError):
                     with _in_flight_lock:
                         in_flight.discard(entry.name)
                     continue
@@ -514,6 +582,15 @@ def handle_stop(signum: int, _frame: object) -> None:
 def main() -> None:
     global _wake_w_fd
 
+    if IS_WINDOWS:
+        for stream in (sys.stdout, sys.stderr):
+            reconf = getattr(stream, "reconfigure", None)
+            if reconf:
+                try:
+                    reconf(encoding="utf-8", errors="replace")
+                except Exception:
+                    pass
+
     parser = argparse.ArgumentParser(
         description=msg("gemini-sandbox-bridge 宿主机守护进程", "gemini-sandbox-bridge host daemon.")
     )
@@ -539,9 +616,11 @@ def main() -> None:
 
     for d in (INBOX, OUTBOX, TMP):
         d.mkdir(parents=True, exist_ok=True)
-    os.chmod(ROOT, 0o700)
+    if not IS_WINDOWS:
+        os.chmod(ROOT, 0o700)
 
-    signal.signal(signal.SIGTERM, handle_stop)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, handle_stop)
     signal.signal(signal.SIGINT, handle_stop)
 
     use_kqueue = hasattr(select, "kqueue")
@@ -639,7 +718,10 @@ def main() -> None:
                 kq.close()
 
     if should_reload and not _stop_event.is_set():
-        os.execv(sys.executable, [sys.executable, str(SCRIPT_PATH), *sys.argv[1:]])
+        cmd = [sys.executable, str(SCRIPT_PATH), *sys.argv[1:]]
+        if IS_WINDOWS:
+            raise SystemExit(subprocess.call(cmd))
+        os.execv(sys.executable, cmd)
 
     log("退出", "EXIT", msg("gemini-sandbox-bridge 守护进程已停止", "gemini-sandbox-bridge daemon stopped"), "info")
 

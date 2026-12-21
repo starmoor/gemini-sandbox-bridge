@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent
 INBOX = ROOT / "inbox"
 OUTBOX = ROOT / "outbox"
 TMP = ROOT / "tmp"
+IS_WINDOWS = os.name == "nt"
 DAEMON_CLAIM_TIMEOUT = 3.0
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
@@ -48,6 +49,14 @@ def detect_zh() -> bool:
                     s = line.strip().strip('",')
                     if s and s not in ("(", ")"):
                         return s.lower().startswith("zh")
+        except Exception:
+            pass
+    elif IS_WINDOWS:
+        try:
+            import ctypes
+
+            lang_id = ctypes.windll.kernel32.GetUserDefaultUILanguage()  # type: ignore[attr-defined]
+            return (lang_id & 0xFF) == 0x04
         except Exception:
             pass
     return False
@@ -135,6 +144,15 @@ def _handle_sigterm(signum: int, _frame: object) -> None:
 
 
 def main() -> int:
+    if IS_WINDOWS:
+        for stream in (sys.stdout, sys.stderr):
+            reconf = getattr(stream, "reconfigure", None)
+            if reconf:
+                try:
+                    reconf(encoding="utf-8", errors="replace")
+                except Exception:
+                    pass
+
     parser = argparse.ArgumentParser(description="Run a command via gemini-sandbox-bridge daemon.")
     parser.add_argument("--cwd", default=os.getcwd(), help="Working directory on host")
     parser.add_argument("--timeout", type=float, default=180.0, help="Command timeout in seconds")
@@ -148,7 +166,8 @@ def main() -> int:
     parser.add_argument("cmd", help="Shell command to execute on host")
     args = parser.parse_args()
 
-    signal.signal(signal.SIGTERM, _handle_sigterm)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, _handle_sigterm)
 
     for d in (INBOX, OUTBOX, TMP):
         d.mkdir(parents=True, exist_ok=True)
@@ -200,11 +219,12 @@ def main() -> int:
         return int(res.get("exit_code", 1))
 
     req_path.unlink(missing_ok=True)
+    py_cmd = "python" if IS_WINDOWS else "python3"
     if reason == "unclaimed":
         sys.stderr.write(
             msg(
-                f"gemini-sandbox-bridge: 守护进程 {DAEMON_CLAIM_TIMEOUT:g}s 未接单，请启动/重启：python3 {ROOT / 'daemon.py'}\n",
-                f"gemini-sandbox-bridge: daemon unclaimed ({DAEMON_CLAIM_TIMEOUT:g}s); start/restart: python3 {ROOT / 'daemon.py'}\n",
+                f"gemini-sandbox-bridge: 守护进程 {DAEMON_CLAIM_TIMEOUT:g}s 未接单，请启动/重启：{py_cmd} {ROOT / 'daemon.py'}\n",
+                f"gemini-sandbox-bridge: daemon unclaimed ({DAEMON_CLAIM_TIMEOUT:g}s); start/restart: {py_cmd} {ROOT / 'daemon.py'}\n",
             )
         )
     else:

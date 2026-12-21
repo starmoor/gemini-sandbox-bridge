@@ -35,7 +35,7 @@ A：**零外部依赖**，纯 Python 3 标准库。就是在 skill 里告诉 Gem
 
 > **给 Gemini 的自动配置指引**：
 > 1. 若尚未克隆，在用户指定的真实目录（如 `/Users/...`，勿用 `~` 或 `$HOME`）执行 `git clone https://github.com/starmoor/gemini-sandbox-bridge.git`；若已存在，定位其真实绝对路径。
-> 2. 读取该目录下的 `SKILL.md`，将 `<BRIDGE_DIR>` 替换为真实绝对路径，并保存为名为 `gemini-sandbox-bridge` 的 Skill。
+> 2. 读取该目录下的 `SKILL.md`，将 `<BRIDGE_DIR>` 替换为真实绝对路径、**删掉开头的 `> Setup:` 那一行**，然后保存为名为 `gemini-sandbox-bridge` 的 Skill。
 > 3. **不要在沙盒内启动 `daemon.py`**，直接给出 `python3 <真实绝对路径>/daemon.py` 让用户在宿主机终端运行即可。
 
 ---
@@ -64,10 +64,10 @@ python3 daemon.py
 - **方式 A（推荐，一句话让 Gemini 自动创建）**：直接发给 Gemini：
 
   ```text
-  请找到我电脑上的 gemini-sandbox-bridge 目录，读取里面的 SKILL.md，把其中的 <BRIDGE_DIR> 替换为该目录的真实绝对路径（不要用 ~ 或 $HOME），然后帮我创建保存为一个名为 gemini-sandbox-bridge 的 Skill。
+  请找到我电脑上的 gemini-sandbox-bridge 目录，读取里面的 SKILL.md，把其中的 <BRIDGE_DIR> 替换为该目录的真实绝对路径（不要用 ~ 或 $HOME），删掉开头的 > Setup: 那一行，然后帮我创建保存为一个名为 gemini-sandbox-bridge 的 Skill。
   ```
 
-- **方式 B（手动导入）**：打开网页版 Gemini → **设置 - Gems - View skills - Create - Upload**，导入仓库里的 [`SKILL.md`](./SKILL.md)（将里面的 `<BRIDGE_DIR>` 换成本仓库在你电脑上的真实绝对路径即可）。
+- **方式 B（手动导入）**：打开网页版 Gemini → **设置 - Gems - View skills - Create - Upload**，导入仓库里的 [`SKILL.md`](./SKILL.md)（将里面的 `<BRIDGE_DIR>` 换成本仓库在你电脑上的真实绝对路径，并删掉开头的 `> Setup:` 那一行即可）。
 
 这就完事了！
 
@@ -110,8 +110,8 @@ A：不会。`run.py` 在 **3 秒** 内没被守护进程接单就会快速失�
 **Q：调大并发数会有性能损耗吗？**
 A：空闲和 I/O 密集场景（如并发调 API、`gh`、CLI Agent）几乎零损耗——线程池按需创建，默认并发为 `min(16, max(4, cpu_count))`，可通过 `AGENT_BRIDGE_MAX_WORKERS` 自由调整。只有在同时跑大量重型编译任务时才需要调低。
 
-**Q：后台一直开着 `daemon.py`，会影响 Mac 休眠或增加耗电吗？**
-A：不会。脚本不申请任何防休眠锁（无 `caffeinate` / IOKit 电源断言），合盖或超时会正常休眠；空闲时靠 `kqueue` 挂起等待，CPU 占用接近 `0%`。
+**Q：后台一直开着 `daemon.py`，会影响电脑休眠或增加耗电吗？**
+A：不会。脚本不申请任何防休眠锁，合盖或超时会正常休眠；空闲时接近 `0%` CPU 占用。
 
 ---
 
@@ -125,7 +125,7 @@ A：不会。脚本不申请任何防休眠锁（无 `caffeinate` / IOKit 电源
 | `AGENT_BRIDGE_MAX_WORKERS` | `min(16, max(4, cpu_count))` | 最大并发工作线程数 |
 | `AGENT_BRIDGE_MAX_OUTPUT_BYTES` | `10485760`（10 MiB） | 单任务单流内存保护上限 |
 | `AGENT_BRIDGE_LANG` | 自动检测系统语言 | 强制指定提示语言（`zh` / `en`） |
-| `AGENT_BRIDGE_SHELL` | macOS `/bin/zsh`，其他 `$SHELL` | 覆盖命令执行 Shell |
+| `AGENT_BRIDGE_SHELL` | macOS `/bin/zsh`，Windows `cmd.exe`，Linux `$SHELL` | 覆盖命令执行 Shell |
 
 ---
 
@@ -180,7 +180,7 @@ Read README.md in gemini-sandbox-bridge and follow its instructions to complete 
 
 > **Automated setup instructions for Gemini**:
 > 1. If not cloned yet, run `git clone https://github.com/starmoor/gemini-sandbox-bridge.git` in the user's real directory (e.g. `/Users/...`, never `~` or `$HOME`); if it already exists, locate its real absolute path.
-> 2. Read `SKILL.md` in that directory, replace `<BRIDGE_DIR>` with the real absolute path, and save it as a Skill named `gemini-sandbox-bridge`.
+> 2. Read `SKILL.md` in that directory, replace `<BRIDGE_DIR>` with the real absolute path, **delete the `> Setup:` line**, and save it as a Skill named `gemini-sandbox-bridge`.
 > 3. **Do not start `daemon.py` inside the sandbox**; simply give the user `python3 <real-absolute-path>/daemon.py` to run in an external host terminal.
 
 ---
@@ -209,10 +209,10 @@ Minimize that terminal window and forget about it.
 - **Method A (Recommended — one-sentence auto-create)**: Send this to Gemini:
 
   ```text
-  Find the gemini-sandbox-bridge folder on my computer, read SKILL.md inside it, replace <BRIDGE_DIR> with the folder's real absolute path (do not use ~ or $HOME), and save it as a Skill named gemini-sandbox-bridge.
+  Find the gemini-sandbox-bridge folder on my computer, read SKILL.md inside it, replace <BRIDGE_DIR> with the folder's real absolute path (do not use ~ or $HOME), delete the > Setup: line, and save it as a Skill named gemini-sandbox-bridge.
   ```
 
-- **Method B (Manual upload)**: Open Gemini Web → **Settings → Gems → View skills → Create → Upload**, and upload [`SKILL.md`](./SKILL.md) (replace `<BRIDGE_DIR>` with the real absolute path to your cloned repo).
+- **Method B (Manual upload)**: Open Gemini Web → **Settings → Gems → View skills → Create → Upload**, and upload [`SKILL.md`](./SKILL.md) (replace `<BRIDGE_DIR>` with the real absolute path to your cloned repo and delete the `> Setup:` line).
 
 That's it!
 
@@ -255,8 +255,8 @@ A: No. `run.py` fails fast in **3 seconds** (`exit 124`) with the exact start/re
 **Q: Does raising concurrency hurt performance?**
 A: For idle or I/O-bound workloads (APIs, `gh`, CLI agents), overhead is negligible—worker threads are created lazily up to `min(16, max(4, cpu_count))` by default (override via `AGENT_BRIDGE_MAX_WORKERS`). Only lower it if you run heavy parallel compilations.
 
-**Q: Does leaving `daemon.py` open prevent Mac sleep or drain battery?**
-A: No. It takes zero power/sleep assertions (no `caffeinate` or IOKit locks), so your Mac sleeps normally; while idle, it blocks on `kqueue` with ~`0%` CPU usage.
+**Q: Does leaving `daemon.py` open prevent sleep or drain battery?**
+A: No. It takes zero power/sleep assertions, so your computer sleeps normally; while idle, CPU usage is near `0%`.
 
 ---
 
@@ -270,7 +270,7 @@ A: No. It takes zero power/sleep assertions (no `caffeinate` or IOKit locks), so
 | `AGENT_BRIDGE_MAX_WORKERS` | `min(16, max(4, cpu_count))` | Max concurrent worker threads |
 | `AGENT_BRIDGE_MAX_OUTPUT_BYTES` | `10485760` (10 MiB) | Per-stream memory protection cap |
 | `AGENT_BRIDGE_LANG` | Auto-detect OS language | Force log/prompt language (`zh` / `en`) |
-| `AGENT_BRIDGE_SHELL` | `/bin/zsh` on macOS, else `$SHELL` | Override shell used to execute string commands |
+| `AGENT_BRIDGE_SHELL` | `/bin/zsh` (macOS), `cmd.exe` (Windows), `$SHELL` (Linux) | Override shell used to execute string commands |
 
 ---
 

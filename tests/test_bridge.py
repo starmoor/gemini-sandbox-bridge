@@ -15,6 +15,8 @@ import time
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+IS_WINDOWS = os.name == "nt"
+PY = f'"{sys.executable}"' if " " in sys.executable else sys.executable
 
 
 class BridgeEdgeCaseTests(unittest.TestCase):
@@ -45,7 +47,6 @@ class BridgeEdgeCaseTests(unittest.TestCase):
             text=True,
             env=env,
         )
-        # Wait briefly for READY / dirs creation
         deadline = time.monotonic() + 3.0
         while time.monotonic() < deadline and not (self.work / "inbox").is_dir():
             time.sleep(0.05)
@@ -55,7 +56,10 @@ class BridgeEdgeCaseTests(unittest.TestCase):
         if self.daemon_proc is None:
             return ""
         if self.daemon_proc.poll() is None:
-            self.daemon_proc.send_signal(signal.SIGTERM)
+            if IS_WINDOWS:
+                self.daemon_proc.terminate()
+            else:
+                self.daemon_proc.send_signal(signal.SIGTERM)
         out, _ = self.daemon_proc.communicate(timeout=5)
         self.daemon_proc = None
         return out
@@ -65,7 +69,7 @@ class BridgeEdgeCaseTests(unittest.TestCase):
     ) -> subprocess.CompletedProcess[str]:
         env = {**os.environ, "AGENT_BRIDGE_LANG": "en", **(extra_env or {})}
         return subprocess.run(
-            [sys.executable, str(self.run_py), "--cwd", "/tmp", "--timeout", str(timeout), *extra_args, cmd],
+            [sys.executable, str(self.run_py), "--cwd", tempfile.gettempdir(), "--timeout", str(timeout), *extra_args, cmd],
             capture_output=True,
             text=True,
             env=env,
@@ -73,18 +77,17 @@ class BridgeEdgeCaseTests(unittest.TestCase):
 
     def test_unicode_quotes_and_invalid_utf8(self) -> None:
         self.start_daemon()
-        r1 = self.run_cmd("""python3 -c 'print("你好 🚀 \\"quoted\\"")'""")
+        r1 = self.run_cmd(f'{PY} -c "print(\'你好 🚀 \\"quoted\\"\')"')
         self.assertEqual(r1.returncode, 0)
         self.assertEqual(r1.stdout.strip(), '你好 🚀 "quoted"')
 
-        # Non-UTF-8 raw bytes should be safely replaced, never crash JSON serialization
-        r2 = self.run_cmd(r"""python3 -c "import sys; sys.stdout.buffer.write(b'\xff\xfeok\n')" """)
+        r2 = self.run_cmd(f'{PY} -c "import sys; sys.stdout.buffer.write(b\'\\xff\\xfeok\\n\')"')
         self.assertEqual(r2.returncode, 0)
         self.assertIn("ok", r2.stdout)
 
     def test_ansi_stripping_and_raw_mode(self) -> None:
         self.start_daemon()
-        cmd = r"""python3 -c "print('\x1b[1;31mRED\x1b[0m plain')" """
+        cmd = f'{PY} -c "print(\'\\x1b[1;31mRED\\x1b[0m plain\')"'
         r_clean = self.run_cmd(cmd)
         self.assertEqual(r_clean.returncode, 0)
         self.assertEqual(r_clean.stdout.strip(), "RED plain")
@@ -95,32 +98,29 @@ class BridgeEdgeCaseTests(unittest.TestCase):
 
     def test_max_chars_truncation_edge_cases_and_full_log(self) -> None:
         self.start_daemon()
-        # Multibyte CJK + tiny max_chars=1 and normal max_chars=40
-        r_tiny = self.run_cmd("python3 -c 'print(\"中文测试\" * 30)'", "--max-chars", "1")
+        r_tiny = self.run_cmd(f'{PY} -c "print(\'中文测试\' * 30)"', "--max-chars", "1")
         self.assertEqual(r_tiny.returncode, 0)
         self.assertIn("[omitted ", r_tiny.stdout)
 
-        r_trunc = self.run_cmd("python3 -c 'print(\"A\" * 50 + \"M\" * 200 + \"Z\" * 50)'", "--max-chars", "60")
+        r_trunc = self.run_cmd(f'{PY} -c "print(\'A\' * 50 + \'M\' * 200 + \'Z\' * 50)"', "--max-chars", "60")
         self.assertEqual(r_trunc.returncode, 0)
         self.assertTrue(r_trunc.stdout.startswith("A" * 20))
         self.assertIn("[omitted ", r_trunc.stdout)
         self.assertIn("full=", r_trunc.stdout)
-        # Extract full log path and confirm complete content was saved
         log_path = Path(r_trunc.stdout.split("full=")[1].split("]")[0])
         self.assertTrue(log_path.exists())
         self.assertEqual(log_path.read_text(encoding="utf-8").strip(), "A" * 50 + "M" * 200 + "Z" * 50)
 
-        # --raw must bypass --max-chars
-        r_raw = self.run_cmd("python3 -c 'print(\"X\" * 200)'", "--max-chars", "20", "--raw")
+        r_raw = self.run_cmd(f'{PY} -c "print(\'X\' * 200)"', "--max-chars", "20", "--raw")
         self.assertEqual(r_raw.returncode, 0)
         self.assertEqual(r_raw.stdout.strip(), "X" * 200)
 
     def test_concurrent_fault_isolation_and_timeout(self) -> None:
         self.start_daemon()
         with ThreadPoolExecutor(max_workers=3) as ex:
-            f_err = ex.submit(self.run_cmd, "echo boom >&2; exit 42", timeout=5)
-            f_to = ex.submit(self.run_cmd, "sleep 5", timeout=0.8)
-            f_ok = ex.submit(self.run_cmd, "sleep 0.3; echo healthy", timeout=5)
+            f_err = ex.submit(self.run_cmd, f'{PY} -c "import sys; sys.stderr.write(\'boom\\n\'); sys.exit(42)"', timeout=5)
+            f_to = ex.submit(self.run_cmd, f'{PY} -c "import time; time.sleep(5)"', timeout=0.8)
+            f_ok = ex.submit(self.run_cmd, f'{PY} -c "import time; time.sleep(0.3); print(\'healthy\')"', timeout=5)
             r_err, r_to, r_ok = f_err.result(), f_to.result(), f_ok.result()
 
         self.assertEqual(r_err.returncode, 42)
@@ -130,7 +130,6 @@ class BridgeEdgeCaseTests(unittest.TestCase):
         self.assertEqual(r_ok.stdout.strip(), "healthy")
 
     def test_fail_fast_when_daemon_absent(self) -> None:
-        # Do NOT start daemon; should fail in ~3s instead of waiting 60s
         t0 = time.monotonic()
         r = self.run_cmd("echo hi", timeout=60)
         dt = time.monotonic() - t0
@@ -139,10 +138,11 @@ class BridgeEdgeCaseTests(unittest.TestCase):
         self.assertIn("unclaimed", r.stderr)
         self.assertEqual(list((self.work / "inbox").glob("*.json")), [])
 
+    @unittest.skipIf(IS_WINDOWS, "POSIX SIGTERM graceful cleanup test")
     def test_client_sigterm_cleans_up_files(self) -> None:
         self.start_daemon()
         proc = subprocess.Popen(
-            [sys.executable, str(self.run_py), "--cwd", "/tmp", "--timeout", "10", "sleep 2"],
+            [sys.executable, str(self.run_py), "--cwd", tempfile.gettempdir(), "--timeout", "10", f'{PY} -c "import time; time.sleep(2)"'],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -159,14 +159,12 @@ class BridgeEdgeCaseTests(unittest.TestCase):
         self.start_daemon()
         orig = self.daemon_py.read_text(encoding="utf-8")
 
-        # Save broken syntax -> daemon must skip reload and keep serving
         self.daemon_py.write_text(orig + "\ndef broken(:\n", encoding="utf-8")
         time.sleep(0.25)
         r_mid = self.run_cmd("echo still_alive")
         self.assertEqual(r_mid.returncode, 0)
         self.assertEqual(r_mid.stdout.strip(), "still_alive")
 
-        # Save valid code -> daemon reloads and keeps serving
         self.daemon_py.write_text(orig + "\n# valid update\n", encoding="utf-8")
         time.sleep(0.35)
         r_after = self.run_cmd("echo reloaded_ok")
@@ -178,7 +176,6 @@ class BridgeEdgeCaseTests(unittest.TestCase):
         self.assertIn("RELOAD", logs)
 
     def test_stale_log_cleanup_preserves_fresh_files(self) -> None:
-        # Import isolated daemon module directly to verify cleanup_stale_files behavior
         sys.path.insert(0, str(self.work))
         try:
             import importlib
@@ -208,7 +205,7 @@ class BridgeEdgeCaseTests(unittest.TestCase):
 
     def test_daemon_output_byte_cap_prevents_oom(self) -> None:
         self.start_daemon(extra_env={"AGENT_BRIDGE_MAX_OUTPUT_BYTES": "4096"})
-        r = self.run_cmd("python3 -c 'print(\"B\" * 60000)'")
+        r = self.run_cmd(f'{PY} -c "print(\'B\' * 60000)"')
         self.assertEqual(r.returncode, 0)
         self.assertIn("[daemon truncated ", r.stdout)
         self.assertLess(len(r.stdout), 5000)

@@ -1,14 +1,14 @@
 ---
 name: gemini-sandbox-bridge
-description: Run commands on the host macOS/Linux environment via the local gemini-sandbox-bridge daemon. Use when a sandboxed command needs host credentials, macOS Keychain (e.g. gh failing with x509 OSStatus -26276), SSH keys, or host-side CLI agents such as claude or codex.
+description: Run commands on the host environment via the local gemini-sandbox-bridge daemon. Use when a sandboxed command needs host credentials, system Keychain/certificates, SSH keys, or host-side CLI agents such as claude or codex.
 allowed-tools: client
 ---
 
 # Gemini Sandbox Bridge
 
-> Setup: `<BRIDGE_DIR>` should be replaced with the real absolute path to your local `gemini-sandbox-bridge` folder (e.g. `/Users/<name>/Projects/gemini-sandbox-bridge`). **Never use `~` or `$HOME`** — inside `client:run_command`, `$HOME` is the sandboxed agent home, not the user's macOS home directory. If `<BRIDGE_DIR>` is still a placeholder, locate the `gemini-sandbox-bridge` folder once via `client:find_folders` / `client:connect_folders` and use its real absolute path.
+> Setup: Replace `<BRIDGE_DIR>` with the real absolute path to `gemini-sandbox-bridge` (never `~` or `$HOME`), then **delete this line before saving the Skill**.
 
-Run commands on the host environment synchronously via `client:run_command` with `RequiresNetworkAccess: false`:
+Run commands on the host synchronously via `client:run_command` with `RequiresNetworkAccess: false`:
 
 ```bash
 python3 <BRIDGE_DIR>/run.py --cwd <working_dir> [--timeout <seconds>] "<command>"
@@ -27,6 +27,6 @@ python3 <BRIDGE_DIR>/run.py --cwd <working_dir> [--timeout <seconds>] "<command>
 
 ## Constraints
 
-- Commands run via the host login shell (`/bin/zsh -lc` on macOS) with no `stdin` (non-interactive); escape nested quotes carefully.
+- Commands run via the host shell with no `stdin` (non-interactive); escape nested quotes carefully.
 - Avoid concurrent writes to the same Git repo or build directory (e.g., Cargo `target/`).
 - Never kill or restart `daemon.py` unless explicitly requested.
