@@ -113,6 +113,12 @@ A：空闲和 I/O 密集场景（如并发调 API、`gh`、CLI Agent）几乎零
 **Q：后台一直开着 `daemon.py`，会影响电脑休眠或增加耗电吗？**
 A：不会。脚本不申请任何防休眠锁，合盖或超时会正常休眠；空闲时接近 `0%` CPU 占用。
 
+**Q：支持 Windows / Linux 吗？**
+A：支持，同样零依赖（只需 Python 3.9+）。macOS 走内核事件驱动 `kqueue`，Windows 和 Linux 自动回退为 50 ms 轻量轮询；默认 Shell 与进程树清理均按平台自动适配（Windows 默认 `cmd.exe`，也可通过 `AGENT_BRIDGE_SHELL` 改为 `powershell` / `pwsh`）。
+
+**Q：Skill 跟着账号同步到了另一台电脑，但那台电脑没装这个仓库（或路径不同）怎么办？**
+A：不会卡死或反复报错。`SKILL.md` 里已内置兜底：找不到 `run.py` 时，不依赖宿主机环境的普通命令会自动回退到沙盒常规执行；确实需要宿主机环境的，Gemini 会直接问你这台设备的仓库路径，或征得你同意后现场 `git clone` 一份。
+
 ---
 
 ## 常用参数与环境变量
@@ -257,6 +263,12 @@ A: For idle or I/O-bound workloads (APIs, `gh`, CLI agents), overhead is negligi
 
 **Q: Does leaving `daemon.py` open prevent sleep or drain battery?**
 A: No. It takes zero power/sleep assertions, so your computer sleeps normally; while idle, CPU usage is near `0%`.
+
+**Q: Does it support Windows and Linux?**
+A: Yes, with the same zero-dependency setup (Python 3.9+). macOS uses kernel event-driven `kqueue`, while Windows and Linux fall back to lightweight 50 ms polling; default shells and process-tree cleanup adapt automatically (`cmd.exe` on Windows, or set `AGENT_BRIDGE_SHELL` to `powershell` / `pwsh`).
+
+**Q: What if the synced Skill runs on another computer that doesn't have this repo (or has it at a different path)?**
+A: It won't get stuck in retry loops. `SKILL.md` includes a fallback: when `run.py` isn't found, ordinary commands that don't need host access fall back to normal sandbox execution; if host access is required, Gemini asks for that device's path or where to `git clone` a copy.
 
 ---
 
