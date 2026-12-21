@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tests before release
+        run: python3 -m unittest -v tests/test_bridge.py
+
+      - name: Package user-facing files
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          STAGE="dist/gemini-sandbox-bridge"
+          mkdir -p "$STAGE"
+          cp daemon.py run.py SKILL.md README.md LICENSE "$STAGE/"
+          (cd dist && zip -rq "../gemini-sandbox-bridge-${TAG}.zip" gemini-sandbox-bridge)
+          tar -czf "gemini-sandbox-bridge-${TAG}.tar.gz" -C dist gemini-sandbox-bridge
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" \
+            "gemini-sandbox-bridge-${TAG}.zip" \
+            "gemini-sandbox-bridge-${TAG}.tar.gz" \
+            --title "gemini-sandbox-bridge ${TAG}" \
+            --generate-notes

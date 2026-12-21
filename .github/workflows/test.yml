@@ -3,7 +3,17 @@ name: Cross-Platform Tests
 on:
   push:
     branches: [main]
+    paths:
+      - "daemon.py"
+      - "run.py"
+      - "tests/**"
+      - ".github/workflows/test.yml"
   pull_request:
+    paths:
+      - "daemon.py"
+      - "run.py"
+      - "tests/**"
+      - ".github/workflows/test.yml"
   workflow_dispatch:
 
 jobs:
