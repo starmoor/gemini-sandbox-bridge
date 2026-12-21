@@ -142,13 +142,13 @@ A：不会卡死或反复报错。`SKILL.md` 里已内置兜底：找不到 `run
 - **自动加载全局与项目级规范**：
 
 ```text
-涉及本地代码或文档任务时，先通过 gemini-sandbox-bridge 检查并读取 ~/.agents/AGENTS.md、~/.claude/CLAUDE.md、~/.gemini/GEMINI.md 及项目根目录的 AGENTS.md 与 CLAUDE.md，按其中规范执行。
+涉及本地代码或文档任务时，先通过 gemini-sandbox-bridge 检查并读取 ~/.gemini/GEMINI.md、~/.agents/AGENTS.md 及项目根目录的 GEMINI.md 与 AGENTS.md，按其中规范执行。
 ```
 
-- **按需复用本机 CLI 技能与规则**：
+- **按需复用本机 CLI 技能**：
 
 ```text
-涉及专项任务时，可通过 gemini-sandbox-bridge 按需读取 ~/.agents/skills/ 与 ~/.claude/rules/ 下的本地技能与规则执行。
+涉及专项任务时，可通过 gemini-sandbox-bridge 按需读取 ~/.gemini/skills/ 与 ~/.agents/skills/ 下的本地技能执行。
 ```
 
 ---
@@ -311,13 +311,13 @@ With the host channel in place, add either or both lines to Gemini's **Saved Inf
 - **Auto-load global and project-level rules**:
 
 ```text
-When working on local code or docs, first use gemini-sandbox-bridge to read any existing ~/.agents/AGENTS.md, ~/.claude/CLAUDE.md, ~/.gemini/GEMINI.md, and project-root AGENTS.md or CLAUDE.md, and follow those rules.
+When working on local code or docs, first use gemini-sandbox-bridge to read any existing ~/.gemini/GEMINI.md, ~/.agents/AGENTS.md, and project-root GEMINI.md or AGENTS.md, and follow those rules.
 ```
 
-- **Reuse local CLI skills and rules on demand**:
+- **Reuse local CLI skills on demand**:
 
 ```text
-When specialized workflows are needed, use gemini-sandbox-bridge to read and apply local skills and rules under ~/.agents/skills/ and ~/.claude/rules/ on demand.
+When specialized workflows are needed, use gemini-sandbox-bridge to read and apply local skills under ~/.gemini/skills/ and ~/.agents/skills/ on demand.
 ```
 
 ---
