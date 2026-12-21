@@ -2,7 +2,7 @@
 
 [English](#english)
 
-Antigravity 额度不够了？Gemini 桌面端在沙盒里面动不动弹窗？用这个小工具，让你的 Gemini 桌面端获得 `--dangerously-skip-permissions`、**Turbo、Yolo 模式** 的放手自动执行体验，甚至直接调度本机的其他 `claude`、`codex`。
+Antigravity 额度不够用，而独立 `agy` 之外的 Gemini 额度又用不完？Gemini 桌面端在沙盒里面动不动弹窗？用这个小工具，让你的 Gemini 桌面端获得类似 `--dangerously-skip-permissions` / **Turbo 模式** 的免弹窗自动执行体验，甚至直接调度本机的其他 `claude`、`codex`。
 
 **用这个小工具就够了！**（其实也不那么够）
 
@@ -93,8 +93,8 @@ Gemini 客户端不会自动读取 `AGENTS.md`，而 **Saved Info** 在实际使
 
 ## 常见疑问（Q&A）
 
-**Q：它真的等于 `--dangerously-skip-permissions` 吗？相比原生 YOLO / Turbo 模式有什么不足？**
-A：对**本机 Shell 命令**来说非常接近——只要你在宿主机终端开着 `daemon.py`，沙盒内调用 `run.py` 仅做本地文件读写、全程零弹窗（外部终端就是你的物理“YOLO 开关”，`Ctrl+C` 随时收回权限）。但相比原生 `--dangerously-skip-permissions`，有 5 点明确局限：
+**Q：它真的等于 `--dangerously-skip-permissions` 吗？相比原生 Turbo 模式有什么不足？**
+A：对**本机 Shell 命令**来说非常接近——只要你在宿主机终端开着 `daemon.py`，沙盒内调用 `run.py` 仅做本地文件读写、全程零弹窗（外部终端就是你的物理“Turbo 开关”，`Ctrl+C` 随时收回权限）。但相比原生 `--dangerously-skip-permissions`，有 5 点明确局限：
 - **只覆盖宿主机命令**：Gemini 自身的云端/应用操作仍需原有确认；若想连 UI 确认弹窗也自动放行，可另行搭配系统无障碍自动化工具或浏览器脚本，风险自负。
 - **不绕过模型自身的内置策略**：这个桥只解决本机沙盒限制；如果 Gemini 自身的安全/工具策略拦截了某项操作，不会借这个通道帮你绕过去，这个家伙非常死脑筋有些规则简直脑残比如“不允许写不存在的链接”，我也懒得和它掰扯了。
 - **不支持交互式输入**：固定 `stdin=DEVNULL`，无法在中途手动输入密码或操作交互式菜单；提前配好本机免密态（SSH key、`gh auth login`、credential helper），交互式命令统一带非交互参数，基本就能绕开 95% 的中途输入场景。
@@ -156,7 +156,7 @@ A：不会卡死或反复报错。`SKILL.md` 里已内置兜底：找不到 `run
 ## 安全须知与测试
 
 **Q：开着它安全吗？有什么必须注意的？**
-A：开启 `daemon.py` 相当于给沙盒里的 AI 开了宿主机 **YOLO / Turbo 通道**，具备你当前用户的本地执行、网络、SSH 与 Keychain 权限。请**仅在信任的提示词和个人项目下开启，用完按 `Ctrl+C` 关闭**；不要把本仓库放在 iCloud / OneDrive / Dropbox 等同步目录（`.gitignore` 已忽略队列目录，根目录启动时会自动设为 `0700` 权限）。出事了别赖我！
+A：开启 `daemon.py` 相当于给沙盒里的 AI 开了宿主机 **Turbo 通道**，具备你当前用户的本地执行、网络、SSH 与 Keychain 权限。请**仅在信任的提示词和个人项目下开启，用完按 `Ctrl+C` 关闭**；不要把本仓库放在 iCloud / OneDrive / Dropbox 等同步目录（`.gitignore` 已忽略队列目录，根目录启动时会自动设为 `0700` 权限）。出事了别赖我！
 
 **Q：怎么验证本地一切正常？**
 A：仓库自带 9 组零依赖极端场景与集成测试，一行即可运行：
@@ -171,7 +171,7 @@ python3 -m unittest -v tests/test_bridge.py
 
 [中文](#gemini-sandbox-bridge)
 
-Running out of Antigravity quota? Tired of Gemini Desktop popping up permission prompts inside its sandbox? With this lightweight tool, your Gemini Desktop gets a `--dangerously-skip-permissions` / **Turbo / YOLO mode** hands-free execution experience—and can even orchestrate local CLI agents like `claude` and `codex` directly.
+Running out of Antigravity quota while your regular Gemini quota outside standalone `agy` sits unused? Tired of Gemini Desktop popping up permission prompts inside its sandbox? With this lightweight tool, your Gemini Desktop gets a `--dangerously-skip-permissions` / **Turbo mode** hands-free execution experience—and can even orchestrate local CLI agents like `claude` and `codex` directly.
 
 **This little tool is all you need!** *(well, mostly)*
 
@@ -262,8 +262,8 @@ Create a concise Skill named local-agents-rules:
 
 ## Q&A
 
-**Q: Is it really equivalent to `--dangerously-skip-permissions`? What are the limitations compared to native YOLO / Turbo mode?**
-A: For **host shell commands**, it's very close—as long as `daemon.py` is running in your external terminal, `run.py` only performs local file I/O with zero approval popups (that terminal window is your physical "YOLO switch"; hit `Ctrl+C` anytime to revoke access). That said, there are 5 clear boundaries:
+**Q: Is it really equivalent to `--dangerously-skip-permissions`? What are the limitations compared to native Turbo mode?**
+A: For **host shell commands**, it's very close—as long as `daemon.py` is running in your external terminal, `run.py` only performs local file I/O with zero approval popups (that terminal window is your physical "Turbo switch"; hit `Ctrl+C` anytime to revoke access). That said, there are 5 clear boundaries:
 - **Host shell commands only**: Gemini's own cloud/app actions still use standard confirmation cards; if you also want UI prompts auto-approved, pair it separately with an OS accessibility automator or browser userscript at your own risk.
 - **Does not bypass the model's own built-in policies**: This bridge only lifts local sandbox restrictions; if Gemini's own safety or tool policy blocks an action, it won't route around it through this bridge. This thing is ridiculously stubborn—some of its rules are downright absurd (like "not allowed to write a URL that doesn't exist yet"), and honestly, I can't be bothered to argue with it anymore.
 - **Non-interactive only**: `stdin` is fixed to `DEVNULL`, so commands cannot prompt for passwords or interactive menus mid-run; pre-configure passwordless auth on the host (SSH key, `gh auth login`, credential helper) and pass non-interactive flags to avoid 95% of mid-run prompts.
@@ -325,7 +325,7 @@ A: It won't get stuck in retry loops. `SKILL.md` includes a fallback: when `run.
 ## Security & Tests
 
 **Q: Is it safe to leave running? What should I watch out for?**
-A: Starting `daemon.py` opens a host-level **YOLO / Turbo channel** for the sandboxed AI with your current user's shell, network, SSH, and Keychain permissions. **Only run it with trusted prompts and personal projects, and stop it with `Ctrl+C` when finished.** Do not place this repository inside cloud-synced folders like iCloud, OneDrive, or Dropbox (`.gitignore` excludes queue directories, and the root folder is set to `0700` on startup). Use at your own risk!
+A: Starting `daemon.py` opens a host-level **Turbo channel** for the sandboxed AI with your current user's shell, network, SSH, and Keychain permissions. **Only run it with trusted prompts and personal projects, and stop it with `Ctrl+C` when finished.** Do not place this repository inside cloud-synced folders like iCloud, OneDrive, or Dropbox (`.gitignore` excludes queue directories, and the root folder is set to `0700` on startup). Use at your own risk!
 
 **Q: How do I verify everything works locally?**
 A: Run the bundled 9-case zero-dependency edge-case test suite:
