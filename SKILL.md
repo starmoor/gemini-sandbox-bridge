@@ -1,6 +1,6 @@
 ---
 name: gemini-sandbox-bridge
-description: Run commands on the host environment via the local gemini-sandbox-bridge daemon. Use when a task needs host-side CLI or build/deploy toolchains, Homebrew tools, host config files, credentials, system Keychain/certificates, SSH keys, local parallel execution, or host-side CLI agents such as claude or codex.
+description: Run commands on the host environment via the local gemini-sandbox-bridge daemon. Use whenever a task needs host-side CLI, package managers, or build/deploy toolchains, host config files, credentials, system keychain/certificates, SSH keys, networked or git commands, local parallel execution, or host-side CLI agents such as claude or codex. Also load immediately whenever a sandbox command fails due to missing tools/permissions, or before asking the user to run a command manually on their machine.
 allowed-tools: client
 ---
 
