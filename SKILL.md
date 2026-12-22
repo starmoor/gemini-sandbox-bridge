@@ -1,6 +1,6 @@
 ---
 name: gemini-sandbox-bridge
-description: Run commands on the host machine via the local gemini-sandbox-bridge daemon. Use when a task needs host-installed CLI tools, package managers, build or deploy toolchains, host config files, local git or network utilities, concurrent local execution, or local CLI agents such as claude or codex—or when a required host tool is unavailable in the default runner and would otherwise require asking the user to run it manually.
+description: Run local terminal and shell commands through gemini-sandbox-bridge before executing command-line work. Use first whenever the conversation involves running shell commands, Git, builds, tests, package managers, SSH, scripts, local CLI tools, or local projects.
 allowed-tools: client
 ---
 
