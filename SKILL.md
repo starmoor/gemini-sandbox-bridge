@@ -1,6 +1,6 @@
 ---
 name: gemini-sandbox-bridge
-description: Run commands on the host environment via the local gemini-sandbox-bridge daemon. Use whenever a task needs host-side CLI, package managers, or build/deploy toolchains, host config files, credentials, system keychain/certificates, SSH keys, networked or git commands, local parallel execution, or host-side CLI agents such as claude or codex. Also load immediately whenever a sandbox command fails due to missing tools/permissions, or before asking the user to run a command manually on their machine.
+description: Run commands on the host machine via the local gemini-sandbox-bridge daemon. Use when a task needs host-installed CLI tools, package managers, build or deploy toolchains, host config files, local git or network utilities, concurrent local execution, or local CLI agents such as claude or codex—or when a required host tool is unavailable in the default runner and would otherwise require asking the user to run it manually.
 allowed-tools: client
 ---
 
@@ -21,7 +21,7 @@ python3 <BRIDGE_DIR>/run.py --cwd <working_dir> [--timeout <seconds>] "<command>
 ## Parallel Execution
 
 - Issuing multiple separate `client:run_command` tool calls runs them sequentially on the client side.
-- Do NOT delegate local-disk codebases or host tasks to cloud subagents (`invoke_subagent` lacks `client:` access and cannot see local files).
+- Do not delegate local-disk codebases or host tasks to cloud subagents, since they cannot access local files.
 - To run host commands or local CLI agents concurrently, launch multiple `run.py` processes inside a **single** `client:run_command`.
 
 ## Constraints
